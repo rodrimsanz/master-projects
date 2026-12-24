@@ -35,7 +35,7 @@ Multiplying a row of $A$ by $w$ multiplies the permanent by $w$ and also raises 
 
 ## What it costs
 
-The useful pattern is rare. For complete graphs it appears about once in $e^{2n}$ runs, up to a polynomial factor, while the classical formula needs about $n\,2^{n-1}$ products. For these graphs the classical calculation wins at every size, which agrees with the conclusion of the report: this is a way to use photonic hardware, not a speed-up.
+The useful pattern is rare. For complete graphs it appears about once in $e^{2n}$ runs, up to a polynomial factor, while the classical formula needs about $n 2^{n-1}$ products. For these graphs the classical calculation wins at every size, which agrees with the conclusion of the report: this is a way to use photonic hardware, not a speed-up.
 
 ![Runs needed, and error of the estimate](figures/cost.png)
 
