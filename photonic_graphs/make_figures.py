@@ -43,12 +43,9 @@ def encoding():
     colors = LinearSegmentedColormap.from_list("house", ["#ffffff", MUSTARD, CORAL])
     axes[1].imshow(np.abs(unitary), cmap=colors, vmin=0, vmax=1)
     axes[1].add_patch(plt.Rectangle((-0.5, -0.5), 4, 4, fill=False, ec=INK, lw=2.5))
-    axes[1].text(1.5, 1.5, "A / σ", ha="center", va="center", fontsize=15)
-    axes[1].set(title="Interferometer |U|, 8 modes", xlabel="input mode", ylabel="output mode")
+    axes[1].set(title="Interferometer |U|, with A / σ in the box", xlabel="input mode", ylabel="output mode")
     axes[1].spines[["top", "right"]].set_visible(True)
-    top = sorted(distribution, key=distribution.get, reverse=True)[:10]
-    if photons not in top:
-        top[-1] = photons
+    top = sorted(distribution, key=lambda t: (-round(distribution[t], 9), t))[:10]  # ties in a fixed order
     axes[2].barh(range(len(top)), [distribution[t] for t in top], edgecolor=INK, height=0.72,
                  color=[CORAL if t == photons else SKY for t in top])
     axes[2].set_yticks(range(len(top)), ["".join(map(str, t)) for t in top], family="monospace")
@@ -81,7 +78,8 @@ def densest_subgraph(runs=200_000):
                         (nx.disjoint_union(nx.complete_graph(5), nx.empty_graph(1)),
                          r"$K_5$ + 1 vertex", (11.3, 0.35))):
         point = (g.number_of_edges(), permanent(adjacency(g)))
-        axes[2].annotate(name, point, xy, color=CORAL, arrowprops=dict(arrowstyle="-", color=CORAL), va="center")
+        axes[2].annotate(name, point, xy, color=CORAL, va="center",
+                         arrowprops=dict(arrowstyle="-", color=CORAL))
         axes[2].plot(*point, **dots(CORAL))
     axes[2].set_yscale("symlog", linthresh=1)
     axes[2].set_ylim(-0.4, 500)
@@ -101,7 +99,7 @@ def boosting():
     axes[0].plot(w[best], ratio[best], **dots(CORAL, ms=9))
     axes[0].annotate(f"{ratio[best]:.1f} times at w = {w[best]:.1f}", (w[best], ratio[best]),
                      (4.4, ratio[best]), va="center")
-    axes[0].set(title="Probability boosting on the matrix of the report", xlabel="factor w on row 10",
+    axes[0].set(title="Probability boosting, example of the paper", xlabel="factor w on row 10",
                 ylabel="probability / original")
     sizes = np.arange(2, 11)
     rng = np.random.default_rng(0)
@@ -127,8 +125,10 @@ def cost():
                      label=r"photons, complete graph", **dots(CORAL))
     axes[0].semilogy(sizes, [1 / success_probability(adjacency(g)) for g in regular], ls="--",
                      label="photons, 3-regular graph", **dots(MUSTARD))
-    axes[0].semilogy(sizes, sizes * 2.0 ** (sizes - 1), label=r"classical: $n\,2^{n-1}$ products", **dots(SLATE))
-    axes[0].set(title="Work to see the permanent once", xlabel="vertices n", ylabel="runs, or products")
+    axes[0].semilogy(sizes, sizes * 2.0 ** (sizes - 1), label=r"classical: $n\,2^{n-1}$ products",
+                     **dots(SLATE))
+    axes[0].set(title="Runs until one useful event, and classical cost", xlabel="vertices n",
+                ylabel="runs, or products")
     axes[0].legend(fontsize=9.5)
     runs = np.logspace(2, 6, 9).astype(int)
     for n, color in ((4, TEAL), (6, CORAL), (8, SLATE)):
@@ -143,14 +143,16 @@ def cost():
 
 def noise():
     """Permanent that an experiment would report with photons that are not identical."""
-    overlap = np.linspace(0, 1, 21)
+    visibility = np.linspace(0, 1, 11)
     fig, ax = plt.subplots(figsize=(6.2, 3.9))
-    for name, graph, color in (("4-cycle", nx.cycle_graph(4), TEAL), ("complete, n = 4", nx.complete_graph(4), MUSTARD),
+    for name, graph, color in (("4-cycle", nx.cycle_graph(4), TEAL),
+                               ("complete, n = 4", nx.complete_graph(4), MUSTARD),
                                ("complete, n = 6", nx.complete_graph(6), CORAL)):
         a = adjacency(graph)
-        p = np.array([partly_distinguishable_probability(a, x) for x in overlap])
-        ax.plot(overlap**2, np.sqrt(p / p[-1]), label=name, **dots(color, ms=5))
-    ax.set(title="Effect of distinguishable photons", xlabel="indistinguishability of each pair (HOM visibility)",
+        p = np.array([partly_distinguishable_probability(a, x) for x in visibility])
+        ax.plot(visibility, np.sqrt(p / p[-1]), label=name, **dots(color))
+    ax.set(title="Effect of distinguishable photons",
+           xlabel="indistinguishability of each pair (HOM visibility)",
            ylabel="estimated / true permanent", ylim=(0, 1.05))
     ax.legend(fontsize=9.5)
     return fig

@@ -2,7 +2,7 @@
 
 Quantum signal processing interleaves a fixed rotation that depends on x with rotations
 by free angles. The angles below are for symmetric sequences and are found with the
-fixed-point iteration of Dong, Lin, Ni and Wang (arXiv:2209.10162).
+fixed-point iteration of Dong, Lin, Ni and Wang (arXiv:2209.10162, Algorithm 1).
 """
 
 import numpy as np
@@ -29,7 +29,8 @@ def sequence_value(angles, x):
 def qsp_angles(coefficients, tol=1e-12, max_iter=500):
     """Angles a_0 ... a_d such that Im(sequence_value) is the given Chebyshev series.
 
-    The series must have definite parity and be well inside [-1, 1].
+    The series must have definite parity. The iteration is proven to converge when the
+    absolute values of the coefficients add up to less than 0.86.
     """
     c = np.trim_zeros(np.asarray(coefficients, dtype=float), "b")
     degree = len(c) - 1

@@ -18,8 +18,8 @@ FUNCTIONS = {
 }
 
 
-def _over_x(f):
-    """f(x)/x, for an odd function f."""
+def over_x(f):
+    """The function f(x)/x, for an odd f."""
     def h(x):
         x = np.where(np.abs(x) < 1e-6, 1e-6, x)
         return f(x) / x
@@ -33,13 +33,13 @@ def eta(f):
 
 
 def apply_function(psi, f, degree):
-    """Simulate the full circuit for an odd function f and an even polynomial degree.
+    """Simulate the full circuit for an odd function f. `degree` is that of f(x)/x, even.
 
     Returns the normalised output state and the probability of success.
     """
     psi = np.asarray(psi, dtype=float)
     n = int(np.log2(len(psi)))
-    h = chebyshev_fit(_over_x(f), degree, parity=0) / (4 * eta(f))
+    h = chebyshev_fit(over_x(f), degree, parity=0) / (4 * eta(f))
     angles = circuit_angles(qsp_angles(h))
     data, copy, flag, mix = registers(n)
 
@@ -73,7 +73,11 @@ def success_importance(psi, f):
 
 
 def queries(degree, probability):
-    """Uses of the state preparation: polynomial degree times amplitude amplification."""
+    """Uses of the state preparation U with amplitude amplification, for a known probability.
+
+    With a polynomial P of this degree, each run of the circuit has `degree` uses of U in both
+    methods: `degree` in P(A), or degree - 1 in h(A) plus one for |psi>.
+    """
     rounds = np.ceil(np.pi / (4 * np.arcsin(np.sqrt(probability))) - 0.5)
     return int(degree * (2 * max(rounds, 0) + 1))
 

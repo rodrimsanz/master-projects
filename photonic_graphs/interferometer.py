@@ -54,26 +54,27 @@ def estimate_permanent(matrix, runs, seed=None):
     return np.linalg.norm(matrix, 2) ** len(matrix) * np.sqrt(hits / runs)
 
 
-def partly_distinguishable_probability(matrix, overlap):
-    """Same pattern when every pair of photons has the given wave-function overlap.
+def partly_distinguishable_probability(matrix, indistinguishability):
+    """Same pattern when every pair of photons has this indistinguishability (HOM visibility).
 
-    1 means identical photons, |Per(A)|^2; 0 means classical particles, Per(|A|^2).
-    The sum runs over all permutations, so keep n below 8.
+    1 means identical photons, |Per(A)|^2; 0 means classical particles, Per(|A|^2). It is
+    Eq. 22 of Tichy, arXiv:1410.7687, a sum over all permutations, so keep n below 8.
     """
     a = np.asarray(matrix, dtype=float) / np.linalg.norm(matrix, 2)
     n = len(a)
-    total = 0.0
+    overlap, total = np.sqrt(indistinguishability), 0.0  # overlap of two wave functions
     for order in itertools.permutations(range(n)):
         moved = sum(i != j for i, j in enumerate(order))
         total += overlap**moved * permanent(a * a[:, list(order)])
     return total
 
 
-def perceval_distribution(unitary, photons_in):
+def perceval_distribution(unitary, photons_in, indistinguishability=1):
     """The same distribution from Perceval, Quandela's simulator, as a cross-check."""
     import perceval as pcvl
 
-    processor = pcvl.Processor("SLOS", pcvl.Unitary(pcvl.Matrix(np.asarray(unitary, dtype=complex))))
+    circuit = pcvl.Unitary(pcvl.Matrix(np.asarray(unitary, dtype=complex)))
+    processor = pcvl.Processor("SLOS", circuit, pcvl.NoiseModel(indistinguishability=indistinguishability))
     processor.min_detected_photons_filter(0)
     processor.with_input(pcvl.BasicState([int(k) for k in photons_in]))
     results = pcvl.algorithm.Sampler(processor).probs()["results"]

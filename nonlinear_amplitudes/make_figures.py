@@ -7,7 +7,7 @@ import numpy as np
 
 from style import CORAL, GREY, INK, MINT, MUSTARD, ROSE, SKY, SLATE, TEAL, dots, use_style
 
-from .transform import (FUNCTIONS, apply_function, degree_needed, exact_output, queries,
+from .transform import (FUNCTIONS, apply_function, degree_needed, exact_output, over_x, queries,
                         random_state, success_importance, success_uniform, tanh_taylor)
 
 FOLDER = Path(__file__).parent / "figures"
@@ -73,17 +73,18 @@ def success_probability(qubits=range(2, 19), samples=20):
     old, new = average(success_uniform, np.tanh), average(success_importance, np.tanh)
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.9))
     axes[0].semilogy(qubits, new, label="tanh, importance sampling", **dots(CORAL))
+    axes[0].semilogy(qubits, average(success_uniform, np.exp), label="exp, uniform state", **dots(TEAL))
     axes[0].semilogy(qubits, old, label="tanh, uniform state", **dots(SLATE))
     axes[0].semilogy(qubits, average(success_importance, cube), ls="--",
                      label=r"$x^3$, importance sampling", **dots(MUSTARD))
     axes[0].set(title="Success probability", xlabel="qubits n", ylabel="probability")
     axes[0].legend(fontsize=9.5)
-    degree = degree_needed(np.tanh, 1e-6)
+    degree = degree_needed(over_x(np.tanh), 1e-6) + 1  # of P(x) = x h(x)
     axes[1].semilogy(qubits, [queries(degree, p) for p in old], label="uniform state", **dots(SLATE))
     axes[1].semilogy(qubits, [queries(degree, p) for p in new], label="importance sampling", **dots(CORAL))
     reference = queries(degree, old[0]) * 2.0 ** ((qubits - qubits[0]) / 2)
-    axes[1].semilogy(qubits, reference * 1.6, ":", color=GREY, label=r"$\sqrt{N}$")
-    axes[1].set(title="Uses of U to prepare tanh(ψ)", xlabel="qubits n", ylabel="queries")
+    axes[1].semilogy(qubits, reference * 1.6, ":", color=GREY, label=r"growth of $\sqrt{N}$")
+    axes[1].set(title="Cost of preparing tanh(ψ)", xlabel="qubits n", ylabel="uses of U")
     axes[1].legend(fontsize=9.5)
     return fig
 

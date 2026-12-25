@@ -1,6 +1,7 @@
 """Circuits that turn the amplitudes of a state into the diagonal of a matrix, and then
-apply a polynomial to them.
+apply a polynomial to them. Method of Rattew and Rebentrost (arXiv:2309.09839).
 
+Theorem and equation numbers are those of report.pdf.
 Every function takes `prepare(wires)`, which prepares |psi> from |0...0>.
 Wires: `data` (n), `copy` (n), `flag` (1), `mix` (1).
 """
@@ -60,22 +61,26 @@ def encode_report(prepare, data, copy, flag, mix, p=0):
 
 
 def encode_direct(prepare, data, copy):
-    """Shorter block encoding of diag(psi): `prepare` once, then n CNOT gates.
+    """Shorter block encoding of diag(psi), real or complex: `prepare` once, then n CNOT gates.
 
-    <0|<j| CNOT (U|0>)|k> = delta_jk psi_k, because the CNOTs shift the copy by k.
+    <0|<j| CNOT (U|0>)|k> = delta_jk psi_k, because the CNOTs shift the copy by k. This is the
+    circuit for the entry-by-entry product of two states (Holmes et al., arXiv:2112.12307).
     """
     prepare(copy)
     for d, c in zip(data, copy):
         qml.CNOT([d, c])
 
 
-def transform_amplitudes(prepare, angles, data, copy, flag, mix):
-    """Theorem 3.0.3: apply h(A) to |psi> itself, with A = diag(psi).
+def transform_amplitudes(prepare, angles, data, copy, flag, mix, start=None):
+    """Theorem 3.0.3: apply h(A) to |psi> itself, with A = diag(psi) and psi real.
 
     `angles` encode h(x) = P(x) / (4 eta x). When copy, flag and mix are found in 0, data
-    holds a state with amplitudes proportional to P(psi_j).
+    holds a state with amplitudes proportional to P(psi_j). Uses `prepare` or its inverse
+    once for |psi> and once per degree of h, never controlled.
+
+    `start(wires)` replaces |psi> by another initial state (the uniform one in earlier work).
     """
-    prepare(data)
+    (start or prepare)(data)
     qml.Hadamard(mix)
     for k, angle in enumerate(angles[::-1]):
         if k:

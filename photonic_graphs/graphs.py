@@ -1,4 +1,4 @@
-"""Graph problems of the report, solved by counting photons."""
+"""Graph problems of the report. Photon counts are drawn at random from the exact probabilities."""
 
 import itertools
 
@@ -24,8 +24,8 @@ def report_graph():
 def subgraph_probabilities(graph, k, fixed=(), stacked=True):
     """Probability of the photon pattern of every k-vertex subgraph that contains `fixed`.
 
-    stacked=True puts all of them in one interferometer (Eq. 46). stacked=False uses one
-    small interferometer per subgraph, all with the same scale.
+    stacked=True puts all of them in one interferometer (Eq. 46 of the report).
+    stacked=False uses one small interferometer per subgraph, all with the same scale.
     """
     a = adjacency(graph)
     free = [v for v in range(len(a)) if v not in fixed]
@@ -50,24 +50,47 @@ def edges_inside(graph, vertices):
     return graph.subgraph(vertices).number_of_edges()
 
 
+def hint_quality(graphs, k):
+    """How often the largest permanent points to a densest k-vertex subgraph.
+
+    Several subgraphs can share the largest permanent. Returns the number of graphs where it
+    is not zero, those where at least one of the tied subgraphs is densest, and those where all are.
+    """
+    signal = some = every = 0
+    for a in map(adjacency, graphs):
+        blocks = [a[np.ix_(s, s)] for s in itertools.combinations(range(len(a)), k)]
+        values, edges = np.array([(permanent(b), b.sum() / 2) for b in blocks]).T
+        if values.max() > 0:
+            densest = edges[values == values.max()] == edges.max()
+            signal, some, every = signal + 1, some + densest.any(), every + densest.all()
+    return signal, int(some), int(every)
+
+
 # ------------------------------------------------------------------- graph isomorphism
 
 
+def laplacian(graph):
+    return nx.laplacian_matrix(graph, sorted(graph)).toarray().astype(float)
+
+
 def laplacian_polynomial(graph):
-    """Permanental polynomial of the Laplacian: equal for isomorphic graphs."""
-    return permanental_polynomial(nx.laplacian_matrix(graph, sorted(graph)).toarray().astype(float))
+    """Coefficients of Per(x I - L), which are integers. Rounding is safe up to 10 vertices.
+
+    This is the exact classical value. Photons only give |Per(x I - L)|; for x <= 0 its sign is (-1)^n.
+    """
+    return tuple(np.round(permanental_polynomial(laplacian(graph))).astype(int).tolist())
 
 
 def may_be_isomorphic(g1, g2):
     """False proves that the graphs differ. True proves nothing."""
-    return len(g1) == len(g2) and np.allclose(laplacian_polynomial(g1), laplacian_polynomial(g2))
+    return laplacian_polynomial(g1) == laplacian_polynomial(g2)
 
 
 # ---------------------------------------------------------------- probability boosting
 
 
 def boosting_matrix():
-    """Matrix of Eq. 61: K9 plus a vertex joined to vertices 2 and 3."""
+    """K9 plus a vertex joined to two of its vertices (paper, Appendix F; Eq. 61 of the report)."""
     a = np.zeros((10, 10))
     a[:9, :9] = 1 - np.eye(9)
     a[9, 1:3] = a[1:3, 9] = 1
@@ -75,7 +98,7 @@ def boosting_matrix():
 
 
 def boosting_ratio(matrix, w, row=-1):
-    """Gain in success probability when one row is multiplied by w."""
+    """Gain in success probability when one row is multiplied by w: w^2 (sigma / sigma_w)^(2n)."""
     boosted = np.array(matrix, dtype=float)
     boosted[row] *= w
     return success_probability(boosted) / success_probability(matrix)
