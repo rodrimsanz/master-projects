@@ -1,0 +1,7 @@
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+networkx>=3.2
+pennylane>=0.45
+perceval-quandela>=1.0
+jupyter
